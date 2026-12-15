@@ -47,8 +47,8 @@ set -euo pipefail
 # EDIT THIS BLOCK PER SERVER
 HERMES_UID="${HERMES_UID:-3720}"
 HERMES_GID="${HERMES_GID:-3720}"
-HERMES_HOME="${HERMES_HOME:-/srv/hermes}"
-WS_DATA="${WS_DATA:-$HERMES_HOME/data}"          # writable scratch (uid-owned)
+HERMES_ACCESS_HOME="${HERMES_ACCESS_HOME:-/srv/hermes}"  # target account home (never Hermes Agent's HERMES_HOME)
+WS_DATA="${WS_DATA:-$HERMES_ACCESS_HOME/data}"          # writable scratch (uid-owned)
 BIN_DIR="${BIN_DIR:-/usr/local/hermes-bin}"      # jailed PATH (root-owned)
 WRAPPER="${WRAPPER:-/usr/local/bin/hermes-shell}"
 SUDOERS_FILE="${SUDOERS_FILE:-/etc/sudoers.d/hermes}"
@@ -295,19 +295,19 @@ echo "[3/6] sshd drop-in active (Match block terminated with 'Match all')"
 # -----------------------------------------------------------------------------
 getent group hermes >/dev/null || groupadd -g "$HERMES_GID" hermes
 id hermes >/dev/null 2>&1 || \
-  useradd -u "$HERMES_UID" -g "$HERMES_GID" -d "$HERMES_HOME" -s /bin/bash -M hermes
+  useradd -u "$HERMES_UID" -g "$HERMES_GID" -d "$HERMES_ACCESS_HOME" -s /bin/bash -M hermes
 # Log access WITHOUT sudo: adm (classic syslog files) + systemd-journal (journald).
 for _g in adm systemd-journal; do
   if getent group "$_g" >/dev/null 2>&1; then
     usermod -aG "$_g" hermes
   fi
 done
-mkdir -p "$HERMES_HOME/.ssh"
+mkdir -p "$HERMES_ACCESS_HOME/.ssh"
 printf '%s %s\n' "command=\"$WRAPPER\",$KEY_OPTS" "$HERMES_PUBKEY" \
-  > "$HERMES_HOME/.ssh/authorized_keys"
-chmod 700 "$HERMES_HOME/.ssh"; chmod 600 "$HERMES_HOME/.ssh/authorized_keys"
-chown "$HERMES_UID:$HERMES_GID" "$HERMES_HOME/.ssh" "$HERMES_HOME/.ssh/authorized_keys"
-chmod 750 "$HERMES_HOME"; chown root:"$HERMES_GID" "$HERMES_HOME"
+  > "$HERMES_ACCESS_HOME/.ssh/authorized_keys"
+chmod 700 "$HERMES_ACCESS_HOME/.ssh"; chmod 600 "$HERMES_ACCESS_HOME/.ssh/authorized_keys"
+chown "$HERMES_UID:$HERMES_GID" "$HERMES_ACCESS_HOME/.ssh" "$HERMES_ACCESS_HOME/.ssh/authorized_keys"
+chmod 750 "$HERMES_ACCESS_HOME"; chown root:"$HERMES_GID" "$HERMES_ACCESS_HOME"
 # scratch owned by the confined uid; everything else in home stays root-controlled
 chown -R "$HERMES_UID:$HERMES_GID" "$WS_DATA"
 echo "[4/6] account 'hermes' ready (adm/systemd-journal groups added) - key carries its own command= backstop"
@@ -320,7 +320,7 @@ echo "[4/6] account 'hermes' ready (adm/systemd-journal groups added) - key carr
   echo "MODE=nodocker"
   echo "HERMES_UID=$HERMES_UID"
   echo "HERMES_GID=$HERMES_GID"
-  echo "HERMES_HOME=$HERMES_HOME"
+  echo "HERMES_ACCESS_HOME=$HERMES_ACCESS_HOME"
   echo "WS_DATA=$WS_DATA"
   echo "BIN_DIR=$BIN_DIR"
   echo "WRAPPER=$WRAPPER"

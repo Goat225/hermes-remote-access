@@ -1,4 +1,4 @@
-# Windows 10/11 — MONITOR, ACT, ADMIN over OpenSSH
+# Windows 11 — MONITOR, ACT, ADMIN over OpenSSH
 
 Repo scripts: `scripts/windows/`. Full guide: `docs/windows-openssh.md`.
 Acceptance sweeps: `tests/windows_verify*.sh`.

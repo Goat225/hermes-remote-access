@@ -21,7 +21,7 @@ Repo scripts: `scripts/linux/hermes_access_setup.sh`,
 - `ACT_TIER=1`, `RESTART_ALLOW`, `CONFIG_DIRS` (dirs must exist, unique basenames)
 - diagnostics: `DIAG_ALLOW`, `SMART_DEVS`, `MD_DEVS`, `DOCKER_READ=1`,
   `DOCKER_LOGS`, `DOCKER_LOG_TAIL`, `RO_DIRS`
-- `IMAGE` (pin by digest), `WS` (container name), `HERMES_HOME` (scratch path)
+- `IMAGE` (pin by digest), `WS` (container name), `HERMES_ACCESS_HOME` (target account home, default `/srv/hermes`)
 
 Read-only diagnostics are fixed-argv only. `smartctl` / `mdadm` enter only via
 their generators, never the general allowlist.

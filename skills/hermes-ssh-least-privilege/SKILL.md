@@ -1,9 +1,9 @@
 ---
 name: hermes-ssh-least-privilege
-description: "Give Hermes least-privilege SSH access to Linux, Windows, Proxmox, OpenWrt hosts."
+description: "Give Hermes least-privilege SSH access to any host."
 version: 2.0.0
 author: smoke007
-license: MIT
+license: "MIT + Commons Clause"
 metadata:
   hermes:
     tags: [ssh, security, least-privilege, docker, sandbox, remote, windows, proxmox]
@@ -18,8 +18,8 @@ allowlists, no-Docker rbash, Windows tiers, Proxmox, and OpenWrt.
 
 ## When to Use
 
-- Giving Hermes SSH access to a Linux host (with or without Docker), a Windows
-  10/11 host, a Proxmox VE / PBS host, or an OpenWrt appliance.
+- Giving Hermes SSH access to a Linux host (with or without Docker), a Windows 11
+  host, a Proxmox VE / PBS host, or an OpenWrt appliance.
 - Choosing the lowest tier that does the job: MONITOR, ACT, or ADMIN.
 - Deploying, verifying, or rolling back the `hermes-remote-access` stack.
 

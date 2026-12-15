@@ -19,7 +19,7 @@ without handing over a shell with sudo or a root key.
 | Linux (Docker) | MONITOR (read-only) | [`docs/linux-docker.md`](docs/linux-docker.md) | `scripts/linux/hermes_access_setup.sh` |
 | Linux (Docker) | ACT (named config + restart) | same | same with `ACT_TIER=1` |
 | Linux (no Docker) | MONITOR + DIAG (rbash) | [`docs/linux-nodocker-rbash.md`](docs/linux-nodocker-rbash.md) | `scripts/linux/hermes_access_setup_nodocker.sh` |
-| Windows 10/11 | MONITOR / ACT / ADMIN | [`docs/windows-openssh.md`](docs/windows-openssh.md) | `scripts/windows/*.ps1` |
+| Windows 11 | MONITOR / ACT / ADMIN | [`docs/windows-openssh.md`](docs/windows-openssh.md) | `scripts/windows/*.ps1` |
 | Proxmox VE / PBS | SSH jail + read-only API tokens | [`docs/proxmox.md`](docs/proxmox.md) | no-Docker scripts + API notes |
 | OpenWrt (dropbear) | key-only (no sandbox) | [`docs/openwrt-dropbear.md`](docs/openwrt-dropbear.md) | manual key install |
 
@@ -38,7 +38,7 @@ Also included:
 
 - **Linux Docker build**: rootful Docker, OpenSSH with `Match`/`ForceCommand`, root once for deploy; `acl` for ACT; optional `smartmontools`, `mdadm`, `sysstat`, Samba for diagnostics.
 - **Linux no-Docker build**: Debian/Ubuntu or similar with `bash`, `sshd`; root once; no Docker required.
-- **Windows**: Windows 10/11, OpenSSH Server optional capability (needs Windows Update access if absent), elevated PowerShell.
+- **Windows**: Windows 11, OpenSSH Server optional capability (needs Windows Update access if absent), elevated PowerShell.
 - **Proxmox**: PVE/PBS host with SSH; root for token creation (`pveum`, `proxmox-backup-manager`).
 - **OpenWrt**: dropbear-based unit; root SSH access for key install.
 - **Hermes side**: `ssh` client; optional `python3` for helper/test scripts.
@@ -52,9 +52,11 @@ uses standard Hermes skill loading.
 # On the Hermes host
 ssh-keygen -t ed25519 -N '' -C "hermes@$(hostname)" -f ~/.ssh/hermes-box1
 scp -r hermes-remote-access/ root@box1:/root/
+scp ~/.ssh/hermes-box1.pub root@box1:/root/hermes-box1.pub
 
 # On box1 (as root, interactive)
-HERMES_PUBKEY="$(cat ~/.ssh/hermes-box1.pub)" \
+cd /root/hermes-remote-access
+HERMES_PUBKEY="$(cat /root/hermes-box1.pub)" \
   bash scripts/linux/hermes_access_setup.sh
 bash scripts/linux/hermes_verify.sh
 
@@ -67,19 +69,21 @@ Full options and diagnostics grants: [`docs/linux-docker.md`](docs/linux-docker.
 
 ## Install with Hermes
 
-The quickest install is to ask your Hermes agent. Start a chat and say:
-
-> Install hermes remote access from https://github.com/smoke007/hermes-remote-access
-
-Hermes reads the skill in `skills/hermes-ssh-least-privilege/`, clones this
-repository to `~/hermes-remote-access`, and loads the playbook. Prefer to do it
-yourself:
+Run these commands on the machine where Hermes runs:
 
 ```bash
 git clone https://github.com/smoke007/hermes-remote-access ~/hermes-remote-access
-hermes skills tap add smoke007/hermes-remote-access
 hermes skills install smoke007/hermes-remote-access/skills/hermes-ssh-least-privilege
+# optional: add the repo as a tap so Hermes can browse its skills
+hermes skills tap add smoke007/hermes-remote-access
 ```
+
+You can also ask your Hermes agent:
+
+> Install hermes remote access from https://github.com/smoke007/hermes-remote-access
+
+On a fresh profile the agent has to clone the repository before it can read the
+skill — the explicit commands above are the deterministic path.
 
 The skill is a thin operator playbook: it tells the agent when to use which tier,
 the hard rules, and the verification contract; the actual scripts live at the
@@ -105,7 +109,7 @@ the result. Pick the lowest tier that does the job:
 | **ACT** | Everything in MONITOR, plus exact-argv actions you name (restart a named service/container, write to a named config directory) | Run arbitrary commands or touch unlisted paths/services | You need the agent to fix a known, bounded problem |
 | **ADMIN** | Full shell with administrator/user rights | Nothing — root-equivalent by design | Only on a test host, or when MONITOR/ACT truly cannot do the job |
 
-**Platform availability:** Windows 10/11 supports MONITOR, ACT and ADMIN. Linux
+**Platform availability:** Windows 11 supports MONITOR, ACT and ADMIN. Linux
 (Docker) supports MONITOR and ACT. Linux without Docker and Proxmox are
 MONITOR-only read-only jails (plus fixed diagnostics); OpenWrt is key-only, with
 no sandbox.

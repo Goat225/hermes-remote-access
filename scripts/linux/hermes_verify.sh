@@ -41,7 +41,7 @@ MANIFEST="${MANIFEST:-/etc/hermes-access.env}"
 WS="${WS:-hermes-ws}"
 HERMES_UID="${HERMES_UID:-3720}"
 HERMES_GID="${HERMES_GID:-3720}"
-HERMES_HOME="${HERMES_HOME:-/srv/hermes}"
+HERMES_ACCESS_HOME="${HERMES_ACCESS_HOME:-/srv/hermes}"
 WRAPPER="${WRAPPER:-/usr/local/bin/hermes-shell}"
 SUDOERS_FILE="${SUDOERS_FILE:-/etc/sudoers.d/hermes}"
 SSHD_DROPIN="${SSHD_DROPIN:-/etc/ssh/sshd_config.d/hermes.conf}"
@@ -53,8 +53,11 @@ DIAG_ALLOW="${DIAG_ALLOW:-}"
 RO_DIRS="${RO_DIRS:-}"
 DEPLOYED_AT="${DEPLOYED_AT:-}"
 if [[ -f "$MANIFEST" ]]; then
+  unset HERMES_HOME  # legacy manifests stored the account home under HERMES_HOME
   # shellcheck source=/etc/hermes-access.env disable=SC1091
   . "$MANIFEST"
+  # Pre-rename manifest compatibility (only set if the manifest defined it).
+  if [[ -n "${HERMES_HOME:-}" ]]; then HERMES_ACCESS_HOME="$HERMES_HOME"; fi
 else
   echo "NOTE: $MANIFEST missing - using built-in defaults (old deployment?)"
 fi
@@ -80,7 +83,7 @@ if [[ -f "$MANIFEST" ]]; then
 else
   bad "manifest missing - deployed with an older script version"
 fi
-echo "  WS=$WS UID=$HERMES_UID GID=$HERMES_GID HOME=$HERMES_HOME ACT_TIER=$ACT_TIER"
+echo "  WS=$WS UID=$HERMES_UID GID=$HERMES_GID HOME=$HERMES_ACCESS_HOME ACT_TIER=$ACT_TIER"
 
 echo ""
 echo "== Container hardening (as configured at deploy time) =="
@@ -190,7 +193,7 @@ if grep -q '^Match all' "$SSHD_DROPIN" 2>/dev/null; then
 else
   bad "drop-in missing 'Match all' terminator"
 fi
-if grep -q "command=\"$WRAPPER\"" "$HERMES_HOME/.ssh/authorized_keys" 2>/dev/null; then
+if grep -q "command=\"$WRAPPER\"" "$HERMES_ACCESS_HOME/.ssh/authorized_keys" 2>/dev/null; then
   ok "authorized_keys carries command= backstop"
 else
   bad "authorized_keys missing command= backstop"

@@ -45,9 +45,11 @@ Notes that make deployment work:
 # on the Hermes host
 ssh-keygen -t ed25519 -N '' -C "hermes@<hermes-host>" -f ~/.ssh/hermes-<pve-host>
 scp -r hermes-remote-access/ root@<pve-host>:/root/
+scp ~/.ssh/hermes-<pve-host>.pub root@<pve-host>:/root/hermes-<pve-host>.pub
 
 # on the PVE/PBS host (root)
-HERMES_PUBKEY="$(cat /root/hermes-remote-access/hermes.pub)" \
+cd /root/hermes-remote-access
+HERMES_PUBKEY="$(cat /root/hermes-<pve-host>.pub)" \
 DIAG_ALLOW="/usr/bin/journalctl -b0 -n 500 --no-pager|/usr/bin/journalctl -p 3 -b --no-pager|/usr/bin/journalctl -b -1 -p 3 --no-pager|/usr/bin/journalctl -t vzdump -n 300 --no-pager|/usr/bin/dmesg -T" \
   bash scripts/linux/hermes_access_setup_nodocker.sh
 

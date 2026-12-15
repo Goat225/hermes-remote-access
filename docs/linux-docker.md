@@ -14,15 +14,17 @@
 # 1. On the Hermes host: one ed25519 key per target server
 ssh-keygen -t ed25519 -N '' -C "hermes@$(hostname)" -f ~/.ssh/hermes-box1
 
-# 2. Copy this repo to the server
+# 2. Copy this repo and the public key to the server
 scp -r hermes-remote-access/ root@box1:/root/
+scp ~/.ssh/hermes-box1.pub root@box1:/root/hermes-box1.pub
 
 # 3. On the server (as root) — MONITOR
-HERMES_PUBKEY="$(cat /root/hermes-remote-access/hermes.pub)" \
+cd /root/hermes-remote-access
+HERMES_PUBKEY="$(cat /root/hermes-box1.pub)" \
   bash scripts/linux/hermes_access_setup.sh
 
 # ACT: named config dirs (must exist, unique basenames) + exact restart names
-HERMES_PUBKEY="$(cat ~/.ssh/hermes-box1.pub)" \
+HERMES_PUBKEY="$(cat /root/hermes-box1.pub)" \
   ACT_TIER=1 RESTART_ALLOW="app1 app2" \
   CONFIG_DIRS="/srv/appdata/app1 /srv/appdata/app2" \
   bash scripts/linux/hermes_access_setup.sh
@@ -55,7 +57,7 @@ should be the confined account's exact-argv entries.
 | `DOCKER_LOG_TAIL` | tail length for log grants (default 200) |
 | `RO_DIRS` | pipe-separated host dirs exposed read-only under `/rologs/<basename>` |
 | `IMAGE` | sandbox image (pin by digest for reproducibility) |
-| `WS`, `HERMES_HOME` | container name (default `hermes-ws`) and scratch dir (`/srv/hermes/data`) |
+| `WS`, `HERMES_ACCESS_HOME` | container name (default `hermes-ws`) and target account home on the host (default `/srv/hermes`; container scratch is `$HERMES_ACCESS_HOME/data`). Deliberately not Hermes Agent's `HERMES_HOME`. |
 
 Every constant is env-overridable; the script header holds the defaults and is
 the authoritative list. `scripts/linux/hermes_access_setup.sh --help`-style

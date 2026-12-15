@@ -37,11 +37,14 @@ Docker build but replaces the container with a **restricted bash (rbash)** shell
 ## Quick start
 
 ```bash
-# from the Hermes host: one key per target
+# from the Hermes host: one key per target, stage the repo + public key
 ssh-keygen -t ed25519 -N '' -C "hermes@$(hostname)" -f ~/.ssh/hermes-hostname
+scp -r hermes-remote-access/ root@<host>:/root/
+scp ~/.ssh/hermes-hostname.pub root@<host>:/root/hermes-hostname.pub
 
-# copy this repo to the host; then as root on the host:
-HERMES_PUBKEY="$(cat ~/.ssh/hermes-hostname.pub)" \
+# on the host as root:
+cd /root/hermes-remote-access
+HERMES_PUBKEY="$(cat /root/hermes-hostname.pub)" \
 DIAG_ALLOW="/usr/bin/journalctl -b -n 200 --no-pager|/usr/bin/journalctl -p 3 -b --no-pager|/usr/sbin/dmesg -T" \
   bash scripts/linux/hermes_access_setup_nodocker.sh
 

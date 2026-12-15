@@ -12,8 +12,12 @@ set -euo pipefail
 MANIFEST="${MANIFEST:-/etc/hermes-access.env}"
 [[ $EUID -eq 0 ]] || { echo "ABORT: run as root"; exit 1; }
 [[ -f "$MANIFEST" ]] || { echo "FAIL: manifest $MANIFEST missing - nothing deployed?"; exit 1; }
+unset HERMES_HOME  # legacy manifests stored the account home under HERMES_HOME
 # shellcheck disable=SC1090
 source "$MANIFEST"
+if [[ -z "${HERMES_ACCESS_HOME:-}" && -n "${HERMES_HOME:-}" ]]; then
+  HERMES_ACCESS_HOME="$HERMES_HOME"  # pre-rename manifest compatibility
+fi
 [[ "${MODE:-}" == "nodocker" ]] || { echo "FAIL: manifest MODE=${MODE:-<unset>} is not nodocker - wrong verify script"; exit 1; }
 
 fails=0
@@ -34,7 +38,7 @@ ck "sudoers perms 440"             bash -c "[[ \"\$(stat -c '%a' '$SUDOERS_FILE'
 ck "sudoers valid (visudo -cf)"    visudo -cf "$SUDOERS_FILE"
 ck "sshd drop-in present"          test -f "$SSHD_DROPIN"
 ck "jailed PATH dir root:root 755" bash -c "[[ \"\$(stat -c '%U:%G %a' '$BIN_DIR')\" == 'root:root 755' ]]"
-ck "authorized_keys present"       test -f "$HERMES_HOME/.ssh/authorized_keys"
+ck "authorized_keys present"       test -f "$HERMES_ACCESS_HOME/.ssh/authorized_keys"
 
 echo "== account =="
 ck "hermes account exists (uid $HERMES_UID)" bash -c "[[ \"\$(id -u hermes 2>/dev/null)\" == '$HERMES_UID' ]]"

@@ -1,4 +1,4 @@
-# Windows 10/11 — confined SSH access over OpenSSH Server
+# Windows 11 — confined SSH access over OpenSSH Server
 
 MONITOR-tier equivalent of the Linux jail for a Windows host. There is **no
 sandbox** (no read-only rootfs, no network namespace): the boundary is a
@@ -29,7 +29,7 @@ three are parameterized by `HOST`, `USERNAME`, `KEY`, `EXPECT_HOST`.
 
 ## Preconditions
 
-- Windows 10/11 with the `OpenSSH.Server` optional capability available (needs
+- Windows 11 with the `OpenSSH.Server` optional capability available (needs
   Windows Update access to install if absent)
 - an elevated PowerShell session on the host
 - the Windows host's network name and the **Hermes client IP** (the source

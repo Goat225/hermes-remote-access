@@ -10,8 +10,12 @@ set -euo pipefail
 MANIFEST="${MANIFEST:-/etc/hermes-access.env}"
 [[ $EUID -eq 0 ]] || { echo "ABORT: run as root"; exit 1; }
 [[ -f "$MANIFEST" ]] || { echo "ABORT: manifest $MANIFEST missing - nothing to roll back"; exit 1; }
+unset HERMES_HOME  # legacy manifests stored the account home under HERMES_HOME
 # shellcheck disable=SC1090
 source "$MANIFEST"
+if [[ -z "${HERMES_ACCESS_HOME:-}" && -n "${HERMES_HOME:-}" ]]; then
+  HERMES_ACCESS_HOME="$HERMES_HOME"  # pre-rename manifest compatibility
+fi
 [[ "${MODE:-}" == "nodocker" ]] || { echo "ABORT: manifest MODE=${MODE:-<unset>} is not nodocker"; exit 1; }
 
 if [[ "${1:-}" != "-y" ]]; then
@@ -28,9 +32,9 @@ step() { # step <ok-msg> <fail-msg> <command...>
 }
 
 echo "[1/5] credential first"
-if [[ -f "$HERMES_HOME/.ssh/authorized_keys" ]]; then
+if [[ -f "$HERMES_ACCESS_HOME/.ssh/authorized_keys" ]]; then
   step "authorized_keys emptied" "could not empty authorized_keys" \
-    bash -c "printf '# rolled back %s\n' \"\$(date -Is)\" > '$HERMES_HOME/.ssh/authorized_keys' && chmod 600 '$HERMES_HOME/.ssh/authorized_keys'"
+    bash -c "printf '# rolled back %s\n' \"\$(date -Is)\" > '$HERMES_ACCESS_HOME/.ssh/authorized_keys' && chmod 600 '$HERMES_ACCESS_HOME/.ssh/authorized_keys'"
 fi
 
 echo "[2/5] sudoers"

@@ -35,7 +35,8 @@ run_setup() {
   # and clobbering the manifest state later runs assert against.
   env -C "$H/home" -i PATH="$H/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
       HOME="$H/home" DOCKER_LOG="$H/docker.log" SUDOERS_FILE="$H/etc/sudoers.d/hermes" \
-      HERMES_UID=3720 HERMES_GID=3720 HERMES_HOME="$H/srv/hermes" \
+      HERMES_UID=3720 HERMES_GID=3720 HERMES_ACCESS_HOME="$H/srv/hermes" \
+      HERMES_HOME="$H/poison" \
       WS=h-ws WRAPPER="$H/bin/hermes-shell" DOCKER_BIN="$H/bin/docker" \
       SUDOERS_FILE="$H/etc/sudoers.d/hermes" SSHD_DROPIN_DIR="$H/sshd_config.d" \
       SSHD_MAIN="$H/etc/sshd_config" MANIFEST="$H/etc/manifest.env" \
@@ -46,14 +47,14 @@ run_setup() {
 run_verify() {
   env -i PATH="$H/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
       HOME="$H/home" MANIFEST="$H/etc/manifest.env" SUDOERS_FILE="$H/etc/sudoers.d/hermes" \
-      HERMES_HOME="$H/srv/hermes" WS=h-ws WRAPPER="$H/bin/hermes-shell" \
+      HERMES_ACCESS_HOME="$H/srv/hermes" HERMES_HOME="$H/poison" WS=h-ws WRAPPER="$H/bin/hermes-shell" \
       SSHD_DROPIN="$H/sshd_config.d/hermes.conf" SSHD_MAIN="$H/etc/sshd_config" \
       bash "$PROJ/scripts/linux/hermes_verify.sh"
 }
 run_rollback() {
   env -i PATH="$H/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
       HOME="$H/home" MANIFEST="$H/etc/manifest.env" SUDOERS_FILE="$H/etc/sudoers.d/hermes" \
-      HERMES_HOME="$H/srv/hermes" WS=h-ws WRAPPER="$H/bin/hermes-shell" \
+      HERMES_ACCESS_HOME="$H/srv/hermes" HERMES_HOME="$H/poison" WS=h-ws WRAPPER="$H/bin/hermes-shell" \
       SSHD_DROPIN="$H/sshd_config.d/hermes.conf" SSHD_MAIN="$H/etc/sshd_config" \
       bash "$PROJ/scripts/linux/hermes_rollback.sh" -y
 }
@@ -189,6 +190,8 @@ tg "drop-in: ForceCommand points at wrapper" "ForceCommand $H/bin/hermes-shell" 
 tg "manifest: ACT_TIER recorded" 'ACT_TIER=0' "$H/etc/manifest.env"
 tg "manifest: SUDOERS_FILE recorded" "SUDOERS_FILE=$H/etc/sudoers.d/hermes" "$H/etc/manifest.env"
 tg "manifest: SSHD_MAIN recorded" "SSHD_MAIN=$H/etc/sshd_config" "$H/etc/manifest.env"
+tg "manifest: HERMES_ACCESS_HOME recorded" "HERMES_ACCESS_HOME=$H/srv/hermes" "$H/etc/manifest.env"
+[[ ! -e "$H/poison" ]] && ok "ambient HERMES_HOME ignored (no poison dir)" || bad "ambient HERMES_HOME used as target home"
 "$SSHD_BIN" -t -f "$H/etc/sshd_config" 2>/dev/null && ok "real sshd -t accepts merged config" || bad "real sshd -t rejects merged config"
 JOUT="$(SSH_ORIGINAL_COMMAND='id -u' "$H/bin/hermes-shell" 2>&1)"; RC=$?
 [[ $RC -eq 0 && "$JOUT" == "3720" ]] && ok "wrapper->sudo->docker chain returns jailed uid 3720" || bad "wrapper chain: rc=$RC out='$JOUT'"

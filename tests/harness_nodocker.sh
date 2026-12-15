@@ -27,7 +27,8 @@ no()  { local n="$1" p="$2" f="$3"; if grep -qF "$p" "$f"; then bad "$n (found: 
 run_setup() {
   env -C "$H/home" -i PATH="$H/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
       HOME="$H/home" SUDOERS_FILE="$H/etc/sudoers.d/hermes" \
-      HERMES_UID=3720 HERMES_GID=3720 HERMES_HOME="$H/srv/hermes" \
+      HERMES_UID=3720 HERMES_GID=3720 HERMES_ACCESS_HOME="$H/srv/hermes" \
+      HERMES_HOME="$H/poison" \
       BIN_DIR="$H/jailbin" WRAPPER="$H/bin/hermes-shell" \
       SSHD_DROPIN_DIR="$H/sshd_config.d" SSHD_MAIN="$H/etc/sshd_config" \
       MANIFEST="$H/etc/manifest.env" \
@@ -38,14 +39,14 @@ run_setup() {
 run_verify() {
   env -i PATH="$H/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
       HOME="$H/home" MANIFEST="$H/etc/manifest.env" SUDOERS_FILE="$H/etc/sudoers.d/hermes" \
-      HERMES_HOME="$H/srv/hermes" BIN_DIR="$H/jailbin" WRAPPER="$H/bin/hermes-shell" \
+      HERMES_ACCESS_HOME="$H/srv/hermes" HERMES_HOME="$H/poison" BIN_DIR="$H/jailbin" WRAPPER="$H/bin/hermes-shell" \
       SSHD_DROPIN="$H/sshd_config.d/hermes.conf" SSHD_MAIN="$H/etc/sshd_config" \
       bash "$PROJ/scripts/linux/hermes_verify_nodocker.sh"
 }
 run_rollback() {
   env -i PATH="$H/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
       HOME="$H/home" MANIFEST="$H/etc/manifest.env" \
-      HERMES_HOME="$H/srv/hermes" BIN_DIR="$H/jailbin" WRAPPER="$H/bin/hermes-shell" \
+      HERMES_ACCESS_HOME="$H/srv/hermes" HERMES_HOME="$H/poison" BIN_DIR="$H/jailbin" WRAPPER="$H/bin/hermes-shell" \
       SSHD_DROPIN="$H/sshd_config.d/hermes.conf" SSHD_MAIN="$H/etc/sshd_config" \
       bash "$PROJ/scripts/linux/hermes_rollback_nodocker.sh" -y
 }
@@ -132,6 +133,8 @@ tg "sshd drop-in: Match all"       'Match all' "$H/sshd_config.d/hermes.conf"
 tg "drop-in: ForceCommand"         "ForceCommand $H/bin/hermes-shell" "$H/sshd_config.d/hermes.conf"
 tg "manifest: MODE=nodocker"       'MODE=nodocker' "$H/etc/manifest.env"
 tg "manifest: DIAG_ALLOW recorded" "$H/bin/journalctl -b -1 --no-pager" "$H/etc/manifest.env"
+tg "manifest: HERMES_ACCESS_HOME recorded" "HERMES_ACCESS_HOME=$H/srv/hermes" "$H/etc/manifest.env"
+[[ ! -e "$H/poison" ]] && ok "ambient HERMES_HOME ignored (no poison dir)" || bad "ambient HERMES_HOME used as target home"
 "$SSHD_BIN" -t -f "$H/etc/sshd_config" 2>/dev/null && ok "real sshd -t accepts merged config" || bad "real sshd -t rejects merged config"
 # jailed PATH contents: only curated read-only tools
 JL="$(ls "$H/jailbin" 2>/dev/null | tr '\n' ' ')"

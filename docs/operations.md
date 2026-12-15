@@ -18,11 +18,16 @@ Stage the repo on the target and run the setup script as root from an
 interactive session (do not leave a broad passwordless privilege rule around):
 
 ```bash
+# 1. On the Hermes host: stage the repo and the public key on the target
 scp -r hermes-remote-access/ root@<host>:/root/
+scp ~/.ssh/hermes-<host>.pub root@<host>:/root/hermes-<host>.pub
+
+# 2. On the target as root, from the staged repo
+cd /root/hermes-remote-access
 # Linux Docker host (MONITOR):
-HERMES_PUBKEY="$(cat ~/.ssh/hermes-<host>.pub)" bash scripts/linux/hermes_access_setup.sh
+HERMES_PUBKEY="$(cat /root/hermes-<host>.pub)" bash scripts/linux/hermes_access_setup.sh
 # Linux no-Docker host:
-HERMES_PUBKEY="$(cat ~/.ssh/hermes-<host>.pub)" bash scripts/linux/hermes_access_setup_nodocker.sh
+HERMES_PUBKEY="$(cat /root/hermes-<host>.pub)" bash scripts/linux/hermes_access_setup_nodocker.sh
 # Windows: see docs/windows-openssh.md (elevated PowerShell, required parameters)
 ```
 
@@ -102,10 +107,11 @@ The safe pattern for a fleet is a tiny host-specific wrapper script:
 - calls the generic setup script sitting next to it
 - prints the container list whose log grants the next re-run will freeze
 
-Always pass `HERMES_PUBKEY` explicitly when running the generic script by hand:
+Always pass `HERMES_PUBKEY` explicitly when running the generic script by hand
+(after staging the public key on the target):
 
 ```bash
-sudo env HERMES_PUBKEY="$(cat ~/.ssh/hermes-<host>.pub)" bash scripts/linux/hermes_access_setup.sh
+sudo env HERMES_PUBKEY="$(cat /root/hermes-<host>.pub)" bash scripts/linux/hermes_access_setup.sh
 ```
 
 ## 7. Key rotation
