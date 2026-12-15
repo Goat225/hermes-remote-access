@@ -83,12 +83,11 @@ if [[ $EUID -ne 0 ]] && command -v sudo >/dev/null && sudo -n true 2>/dev/null; 
   SSH="sudo -n sshd"
 fi
 
-if [[ -z "$HERMES_PUBKEY" ]]; then
-  echo "ABORT: set HERMES_PUBKEY to the target account's OpenSSH public key"; exit 1
-fi
-[[ "$HERMES_PUBKEY" =~ ^(ssh-(ed25519|rsa)|ecdsa-sha2-nistp[0-9]+|sk-ssh-ed25519@openssh.com)\ [A-Za-z0-9+/=]+ ]] || {
-  echo "ABORT: HERMES_PUBKEY does not look like an OpenSSH public key"; exit 1;
-}
+PUBKEY_LIB="$(dirname "${BASH_SOURCE[0]}")/hermes_pubkey_lib.sh"
+[[ -r "$PUBKEY_LIB" ]] || { echo "ABORT: missing helper $PUBKEY_LIB"; exit 1; }
+# shellcheck source=hermes_pubkey_lib.sh disable=SC1091
+. "$PUBKEY_LIB"
+validate_hermes_pubkey "$HERMES_PUBKEY" || exit 1
 
 # A pre-existing hermes account/group must match our constants.
 if id hermes >/dev/null 2>&1; then

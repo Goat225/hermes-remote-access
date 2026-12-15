@@ -3,6 +3,21 @@
 All notable changes to this project are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions use SemVer.
 
+## [Unreleased]
+
+### Fixed
+
+- Corrected the OpenSSH pubkey validator to accept FIDO security-key types
+  (`sk-ssh-ed25519@openssh.com`, `sk-ecdsa-sha2-nistp*@openssh.com`) and reject
+  multi-line keys; both Linux setup scripts now share one validator.
+- Docker setup now validates `HERMES_PUBKEY` format instead of only checking
+  that it is non-empty.
+
+### Tests
+
+- Added pubkey validator accept/reject checks and a Docker invalid-key abort
+  test; harness totals Docker 130/0, no-Docker 38/0.
+
 ## [1.0.2] — 2026-12-15
 
 Follow-up to the v1.0.1 review fixes.

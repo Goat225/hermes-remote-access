@@ -355,9 +355,21 @@ t_reject "placeholder CONFIG_DIRS rejected" ACT_TIER=1 CONFIG_DIRS="/srv/appdata
 t_reject "nonexistent CONFIG_DIRS rejected" ACT_TIER=1 CONFIG_DIRS="$H/appdata/nope"
 t_reject "duplicate basenames rejected" ACT_TIER=1 CONFIG_DIRS="$H/appdata/app1 $H/appdata/x/app1"
 t_reject "missing pubkey rejected" HERMES_PUBKEY=""
+t_reject "invalid pubkey rejected" HERMES_PUBKEY="not-a-key"
 printf 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAnotherFakeKeyForFallbackTest x\n' > "$H/home/hermes.pub"
 t_reject "missing pubkey rejected even with ./hermes.pub" HERMES_PUBKEY=""
 rm -f "$H/home/hermes.pub"
+# Shared pubkey validator: accepts all supported OpenSSH/FIDO key types, rejects junk.
+# shellcheck source=hermes_pubkey_lib.sh disable=SC1091
+. "$PROJ/scripts/linux/hermes_pubkey_lib.sh"
+vok() { local n="$1" k="$2"; if validate_hermes_pubkey "$k" >/dev/null 2>&1; then ok "$n"; else bad "$n"; fi; }
+vno() { local n="$1" k="$2"; if validate_hermes_pubkey "$k" >/dev/null 2>&1; then bad "$n (accepted)"; else ok "$n"; fi; }
+vok "pubkey validator: ssh-ed25519" "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeTestKeyNotARealKey harness"
+vok "pubkey validator: ecdsa-sha2-nistp384" "ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAI fake"
+vok "pubkey validator: sk-ssh-ed25519@openssh.com" "sk-ssh-ed25519@openssh.com AAAAC3NzaC1lZDI1NTE5AAAAIFakeTestKeyNotARealKey fido"
+vok "pubkey validator: sk-ecdsa-sha2-nistp256@openssh.com" "sk-ecdsa-sha2-nistp256@openssh.com AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAI fido"
+vno "pubkey validator: rejects ***@openssh.com" "***@openssh.com AAAAC3NzaC1lZDI1NTE5AAAAIFakeTestKeyNotARealKey"
+vno "pubkey validator: rejects multi-line" $'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeTestKeyNotARealKey harness\nssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQ fake'
 
 # ================= RUN 4: verify script (stubs expected to fail some) ========
 echo "== RUN 4: verify (mixed expected: stub inspect returns empty) =="

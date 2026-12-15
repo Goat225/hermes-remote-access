@@ -115,9 +115,11 @@ case "$ACT_TIER" in
   *) echo "ABORT: ACT_TIER must be 0 or 1 (got '$ACT_TIER')"; exit 1 ;;
 esac
 
-if [[ -z "$HERMES_PUBKEY" ]]; then
-  echo "ABORT: set HERMES_PUBKEY to the target account's OpenSSH public key"; exit 1
-fi
+PUBKEY_LIB="$(dirname "${BASH_SOURCE[0]}")/hermes_pubkey_lib.sh"
+[[ -r "$PUBKEY_LIB" ]] || { echo "ABORT: missing helper $PUBKEY_LIB"; exit 1; }
+# shellcheck source=hermes_pubkey_lib.sh disable=SC1091
+. "$PUBKEY_LIB"
+validate_hermes_pubkey "$HERMES_PUBKEY" || exit 1
 
 read -ra RESTART_CONTAINERS <<< "${RESTART_ALLOW:-}"
 read -ra CONFIG_DIR_ARRAY <<< "${CONFIG_DIRS:-}"
