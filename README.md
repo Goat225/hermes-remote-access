@@ -65,27 +65,91 @@ ssh -i ~/.ssh/hermes-box1 hermes@box1 'echo hi && cat /proc/loadavg'
 ACT adds `ACT_TIER=1 RESTART_ALLOW="app1 app2" CONFIG_DIRS="/srv/appdata/app1 /srv/appdata/app2"`.
 Full options and diagnostics grants: [`docs/linux-docker.md`](docs/linux-docker.md).
 
-## Use it as a Hermes skill (tap)
+## Install with Hermes
 
-The repository ships a Hermes skill in `skills/hermes-ssh-least-privilege/` and
-is structured as a tap:
+The quickest install is to ask your Hermes agent. Start a chat and say:
+
+> Install hermes remote access from https://github.com/smoke007/hermes-remote-access
+
+Hermes reads the skill in `skills/hermes-ssh-least-privilege/`, clones this
+repository to `~/hermes-remote-access`, and loads the playbook. Prefer to do it
+yourself:
 
 ```bash
-# clone the repo somewhere Hermes can read (the skill expects this path)
 git clone https://github.com/smoke007/hermes-remote-access ~/hermes-remote-access
-
-# option A — add as a tap, then install from the hub
 hermes skills tap add smoke007/hermes-remote-access
 hermes skills install smoke007/hermes-remote-access/skills/hermes-ssh-least-privilege
-
-# option B — point Hermes at the cloned skills directory via config
-#   skills: { external_dirs: ["~/hermes-remote-access/skills"] }
 ```
 
-The skill is a thin operator playbook: it tells the agent when to use which
-tier, the hard rules, and the verification contract; the actual scripts live at
-the repository root. The public skill is phrased to pass Hermes's skill scanner;
-if an install asks for `--force`, review the scan findings first.
+The skill is a thin operator playbook: it tells the agent when to use which tier,
+the hard rules, and the verification contract; the actual scripts live at the
+repository root. If an install asks for `--force`, review the scan findings first.
+
+## How to use it
+
+Once the skill is loaded, tell Hermes which computer to connect and which tier to
+deploy. For example:
+
+> I would like to set up Hermes remote access to my Linux computer named `box1`.
+
+or
+
+> I would like to set up Hermes remote access to my Windows computer named `desk1`.
+
+Hermes reads the matching guide in `docs/`, runs the deploy script, and verifies
+the result. Pick the lowest tier that does the job:
+
+| Tier | Hermes can… | Hermes cannot… | Use it when… |
+|---|---|---|---|
+| **MONITOR** | Read logs, resource usage, and fixed read-only diagnostics | Change anything on the host | Default starting point: monitoring and triage |
+| **ACT** | Everything in MONITOR, plus exact-argv actions you name (restart a named service/container, write to a named config directory) | Run arbitrary commands or touch unlisted paths/services | You need the agent to fix a known, bounded problem |
+| **ADMIN** | Full shell with administrator/user rights | Nothing — root-equivalent by design | Only on a test host, or when MONITOR/ACT truly cannot do the job |
+
+**Platform availability:** Windows 10/11 supports MONITOR, ACT and ADMIN. Linux
+(Docker) supports MONITOR and ACT. Linux without Docker and Proxmox are
+MONITOR-only read-only jails (plus fixed diagnostics); OpenWrt is key-only, with
+no sandbox.
+
+For most hosts, start with **MONITOR**. Move up to **ACT** only when you can name
+the exact service or config directory; save **ADMIN** for disposable test
+machines. See [`docs/threat-model.md`](docs/threat-model.md) for the full
+capability matrix.
+
+### Changing tiers later
+
+- **Linux (Docker):** re-run `scripts/linux/hermes_access_setup.sh` with the
+  settings for the tier you want — `ACT_TIER=1 RESTART_ALLOW="..." CONFIG_DIRS="..."`
+  to move up to ACT, or `ACT_TIER=0` to move back to MONITOR. A downgrade re-run
+  does not remove POSIX ACLs already granted on former ACT config directories;
+  clear them with `setfacl`, or run the full rollback and redeploy for a clean reset.
+- **Windows:** run `20-deploy-act.ps1` after MONITOR to add ACT, and
+  `20-rollback-act.ps1` to return to MONITOR. `30-deploy-admin.ps1` upgrades to
+  ADMIN; `30-rollback-admin.ps1` removes Administrators membership and restores
+  the confined tier.
+- **Linux no-Docker / Proxmox:** MONITOR-only — no ACT or ADMIN tier to switch to.
+- **OpenWrt:** key-only, no tier switch.
+
+### Rollback / uninstall
+
+Every tier has a documented way out. Rollback removes the credential first, so
+access ends even if the service container is broken.
+
+- **Linux (Docker):** `bash scripts/linux/hermes_rollback.sh` — asks you to type
+  `UNINSTALL` (`-y` for automation). Removes the key line, container, wrapper,
+  sudoers, sshd drop-in, account and group; `/srv/hermes` data is kept.
+- **Linux (no Docker):** `bash scripts/linux/hermes_rollback_nodocker.sh`.
+- **Windows:** `20-rollback-act.ps1` returns ACT → MONITOR; `30-rollback-admin.ps1`
+  returns ADMIN → the previous confined tier. For full removal, use the MONITOR
+  rollback commands in [`docs/windows-openssh.md`](docs/windows-openssh.md).
+- **Proxmox:** run the no-Docker rollback for the SSH jail, then remove the API
+  tokens (`pveum user token remove hermes-ro@pve hermes`; `proxmox-backup-manager
+  user delete-token hermes-ro@pbs hermes`) and delete the secret files on the
+  Hermes host.
+- **OpenWrt:** remove the key line from `/etc/dropbear/authorized_keys` and delete
+  the private key from the Hermes host.
+
+Full commands and what each step leaves behind: [`docs/operations.md`](docs/operations.md)
+§8 and the platform guides.
 
 ## How the boundary works (short version)
 
