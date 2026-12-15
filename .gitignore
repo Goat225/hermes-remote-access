@@ -9,7 +9,6 @@ __pycache__/
 venv/
 
 # Local credentials / deployment inputs
-hermes.pub
 .env
 
 # Archives / OS noise

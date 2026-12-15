@@ -3,6 +3,50 @@
 All notable changes to this project are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions use SemVer.
 
+## [Unreleased]
+
+### Fixed
+
+- Made `HERMES_PUBKEY` mandatory: removed the `./hermes.pub` working-directory
+  fallback; setup now aborts with a clear error when the key is missing.
+- Updated documented harness assertion counts (Docker 123, no-Docker 38).
+
+### Changed
+
+- Skill version bumped to 2.0.1.
+
+### Tests
+
+- Added regression checks that a stray `./hermes.pub` in the working directory
+  does not satisfy setup (Docker 123/0, no-Docker 38/0).
+
+## [1.0.1] — 2026-12-15
+
+Review-fix release.
+
+### Fixed
+
+- Corrected copy-paste quick starts in README, Linux Docker, Linux no-Docker,
+  Proxmox, and operations: stage the public key on the target, `cd` into the
+  staged repo, and use the real `/root/hermes-<host>.pub` path.
+- Removed untested Windows 10 claims; docs and skill now state Windows 11 only,
+  matching the installer gate.
+- Renamed the target-account env var `HERMES_HOME` → `HERMES_ACCESS_HOME` so an
+  exported Hermes Agent `HERMES_HOME` cannot redirect the account home; verify
+  and rollback still read legacy manifests.
+
+### Changed
+
+- Skill description shortened to 51 characters; license metadata aligned to
+  MIT + Commons Clause.
+- Install instructions now start with deterministic clone + `hermes skills
+  install`; `tap add` is optional.
+
+### Tests
+
+- Added ambient-`HERMES_HOME` regression checks and manifest assertions;
+  harness totals Docker 122/0, no-Docker 37/0.
+
 ## [1.0.0] — 2026-12-14
 
 Initial public release.

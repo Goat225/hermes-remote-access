@@ -65,8 +65,8 @@ and restart list.
   Hermes host.
 - Use the host-bound deploy pattern (see `operations.md`): embed the host's
   public key and expected hostname in a one-shot deploy script, abort on
-  mismatch. Never rely on a `./hermes.pub` fallback when one control host holds
-  keys for several hosts.
+  mismatch. `HERMES_PUBKEY` is mandatory — the setup scripts have no
+  working-directory key fallback.
 - Pin the sandbox image digest; re-run setup after container-image or hardware
   changes.
 - Remove the staged package directory from the target after deployment.

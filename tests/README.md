@@ -9,11 +9,11 @@ unshare -Urm bash tests/harness.sh /tmp/hra-h1
 unshare -Urm bash tests/harness_nodocker.sh /tmp/hra-h2
 ```
 
-- `harness.sh` — end-to-end test for the Docker build (120 assertions): generated
+- `harness.sh` — end-to-end test for the Docker build (123 assertions): generated
   artifacts, fail-closed ordering, validation aborts, boundary/deny paths,
   rollback including Docker-down, sshd Match negative control. Uses real
   `visudo`/`sshd` and stub `docker`/privilege tools.
-- `harness_nodocker.sh` — 35 assertions for the rbash build: rbash boundary,
+- `harness_nodocker.sh` — 38 assertions for the rbash build: rbash boundary,
   exact-argv privilege allowlist, validation aborts, idempotent re-run, verify,
   rollback ordering.
 

@@ -108,7 +108,7 @@ bash scripts/linux/hermes_rollback_nodocker.sh    # asks to type UNINSTALL; -y f
 
 Verify asserts rbash boundary (a slash-containing command fails), the exact
 privilege-argv allowlist, and negative controls. Tests:
-`unshare -Urm bash tests/harness_nodocker.sh <scratch-dir>` — 35 assertions.
+`unshare -Urm bash tests/harness_nodocker.sh <scratch-dir>` — 38 assertions.
 
 ## Examples of useful grant sets
 

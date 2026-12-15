@@ -10,8 +10,7 @@
 # stub sudo/runuser/useradd/... with REAL visudo and REAL sshd so generated
 # sudoers + sshd configs get genuinely parsed, REAL restricted bash (rbash)
 # exercising the real wrapper. Nothing outside <scratch-dir> is touched.
-# Pin the cwd (env -C): the ./hermes.pub fallback must never fire from the
-# project dir (harness.sh pitfall, 2026-10-09).
+# Pin the cwd (env -C) so relative paths are deterministic.
 # =============================================================================
 set -uo pipefail
 PROJ="$(cd "$(dirname "$0")/.." && pwd)"
@@ -32,7 +31,7 @@ run_setup() {
       BIN_DIR="$H/jailbin" WRAPPER="$H/bin/hermes-shell" \
       SSHD_DROPIN_DIR="$H/sshd_config.d" SSHD_MAIN="$H/etc/sshd_config" \
       MANIFEST="$H/etc/manifest.env" \
-      HERMES_PUBKEY="${HERMES_PUBKEY_OVERRIDE:-ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeTestKeyNotARealKey harness}" \
+      HERMES_PUBKEY="${HERMES_PUBKEY_OVERRIDE-ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFakeTestKeyNotARealKey harness}" \
       "$@" \
       bash "$PROJ/scripts/linux/hermes_access_setup_nodocker.sh"
 }
@@ -162,6 +161,9 @@ MOUT="$(SSH_ORIGINAL_COMMAND="x-mutated $H/bin/journalctl -b -1 --no-pager" "$H/
 echo "== RUN 2: validation aborts =="
 drej() { local n="$1"; shift; if run_setup "$@" >/dev/null 2>&1; then bad "$n (accepted!)"; else ok "$n"; fi; }
 HERMES_PUBKEY_OVERRIDE="not-a-key" drej "invalid pubkey rejected" || true
+printf 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAnotherFakeKeyForFallbackTest x\n' > "$H/home/hermes.pub"
+HERMES_PUBKEY_OVERRIDE="" drej "missing pubkey rejected even with ./hermes.pub"
+rm -f "$H/home/hermes.pub"
 drej "diag with shell metachar rejected" DIAG_ALLOW="/usr/bin/journalctl -b -1; rm -rf /"
 drej "diag non-allowlisted first token rejected" DIAG_ALLOW="/usr/bin/tee /etc/pwned"
 drej "diag relative path rejected" DIAG_ALLOW="journalctl -b -1"

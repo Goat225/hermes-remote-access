@@ -30,9 +30,8 @@ bad() { FAIL=$((FAIL+1)); echo "  FAIL: $*"; }
 tg()  { local n="$1" p="$2" f="$3"; if grep -qF "$p" "$f"; then ok "$n"; else bad "$n (missing: $p)"; fi; }
 no()  { local n="$1" p="$2" f="$3"; if grep -qF "$p" "$f"; then bad "$n (found: $p)"; else ok "$n"; fi; }
 run_setup() {
-  # -C pins the cwd: without it the script's ./hermes.pub fallback fires when
-  # the harness is launched from the project dir, silently "passing" a pubkey
-  # and clobbering the manifest state later runs assert against.
+  # -C pins the cwd so relative paths in the harness are deterministic
+  # regardless of where the harness is launched from.
   env -C "$H/home" -i PATH="$H/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
       HOME="$H/home" DOCKER_LOG="$H/docker.log" SUDOERS_FILE="$H/etc/sudoers.d/hermes" \
       HERMES_UID=3720 HERMES_GID=3720 HERMES_ACCESS_HOME="$H/srv/hermes" \
@@ -356,6 +355,9 @@ t_reject "placeholder CONFIG_DIRS rejected" ACT_TIER=1 CONFIG_DIRS="/srv/appdata
 t_reject "nonexistent CONFIG_DIRS rejected" ACT_TIER=1 CONFIG_DIRS="$H/appdata/nope"
 t_reject "duplicate basenames rejected" ACT_TIER=1 CONFIG_DIRS="$H/appdata/app1 $H/appdata/x/app1"
 t_reject "missing pubkey rejected" HERMES_PUBKEY=""
+printf 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAnotherFakeKeyForFallbackTest x\n' > "$H/home/hermes.pub"
+t_reject "missing pubkey rejected even with ./hermes.pub" HERMES_PUBKEY=""
+rm -f "$H/home/hermes.pub"
 
 # ================= RUN 4: verify script (stubs expected to fail some) ========
 echo "== RUN 4: verify (mixed expected: stub inspect returns empty) =="

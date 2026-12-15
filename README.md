@@ -176,8 +176,8 @@ last. Rollback removes the credential first. Full details:
 ```bash
 bash scripts/linux/hermes_verify.sh             # Docker build; exit 0 = pass
 bash scripts/linux/hermes_verify_nodocker.sh    # no-Docker build
-unshare -Urm bash tests/harness.sh <scratch-dir>          # 120 assertions
-unshare -Urm bash tests/harness_nodocker.sh <scratch-dir> # 35 assertions
+unshare -Urm bash tests/harness.sh <scratch-dir>          # 123 assertions
+unshare -Urm bash tests/harness_nodocker.sh <scratch-dir> # 38 assertions
 ```
 
 Windows acceptance sweeps: `tests/windows_verify.sh`,

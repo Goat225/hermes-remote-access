@@ -93,10 +93,8 @@ Probe every argv you depend on after a re-run; a missing grant looks like
 
 ## 6. Host-bound one-shot deploy pattern (recommended for multi-host fleets)
 
-The generic setup script defaults to `./hermes.pub` when `HERMES_PUBKEY` is
-unset. On a control host holding keys for several machines, that fallback is a
-footgun: a re-run without the variable overwrites the target's key file with
-whatever `hermes.pub` happens to be in the current directory.
+`HERMES_PUBKEY` is mandatory; the setup scripts have no `./hermes.pub`
+working-directory fallback. A missing key aborts before anything changes.
 
 The safe pattern for a fleet is a tiny host-specific wrapper script:
 

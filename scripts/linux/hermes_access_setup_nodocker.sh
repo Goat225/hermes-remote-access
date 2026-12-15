@@ -83,8 +83,8 @@ if [[ $EUID -ne 0 ]] && command -v sudo >/dev/null && sudo -n true 2>/dev/null; 
   SSH="sudo -n sshd"
 fi
 
-if [[ -z "$HERMES_PUBKEY" ]] && [[ -f ./hermes.pub ]]; then
-  HERMES_PUBKEY="$(cat ./hermes.pub)"
+if [[ -z "$HERMES_PUBKEY" ]]; then
+  echo "ABORT: set HERMES_PUBKEY to the target account's OpenSSH public key"; exit 1
 fi
 [[ "$HERMES_PUBKEY" =~ ^(ssh-(ed25519|rsa)|ecdsa-sha2-nistp[0-9]+|sk-ssh-ed25519@openssh.com)\ [A-Za-z0-9+/=]+ ]] || {
   echo "ABORT: HERMES_PUBKEY does not look like an OpenSSH public key"; exit 1;

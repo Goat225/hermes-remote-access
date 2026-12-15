@@ -28,7 +28,7 @@
 #        CONFIG_DIRS="/srv/appdata/app1 /srv/appdata/app2" \
 #        bash hermes_access_setup.sh                                  # ACT
 #
-# The public key comes from $HERMES_PUBKEY, or from ./hermes.pub if unset.
+# The public key comes from $HERMES_PUBKEY (required; no working-directory fallback).
 # =============================================================================
 set -euo pipefail
 
@@ -115,11 +115,8 @@ case "$ACT_TIER" in
   *) echo "ABORT: ACT_TIER must be 0 or 1 (got '$ACT_TIER')"; exit 1 ;;
 esac
 
-if [[ -z "$HERMES_PUBKEY" ]] && [[ -f ./hermes.pub ]]; then
-  HERMES_PUBKEY="$(cat ./hermes.pub)"
-fi
 if [[ -z "$HERMES_PUBKEY" ]]; then
-  echo "ABORT: set HERMES_PUBKEY env var or place the public key in ./hermes.pub"; exit 1
+  echo "ABORT: set HERMES_PUBKEY to the target account's OpenSSH public key"; exit 1
 fi
 
 read -ra RESTART_CONTAINERS <<< "${RESTART_ALLOW:-}"

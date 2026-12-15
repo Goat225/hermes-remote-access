@@ -44,7 +44,7 @@ should be the confined account's exact-argv entries.
 
 | Variable | Meaning |
 |---|---|
-| `HERMES_PUBKEY` | required; the account's public key (or a `hermes.pub` in cwd) |
+| `HERMES_PUBKEY` | required; the account's OpenSSH public key (no cwd fallback) |
 | `HERMES_UID` / `HERMES_GID` | default `3720` — never 1000 (first human user) |
 | `ACT_TIER=1` | enables named config dirs + restart allowlist |
 | `RESTART_ALLOW` | space-separated exact container names for `docker restart` |
