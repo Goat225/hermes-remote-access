@@ -1,0 +1,17 @@
+# Logs and local artifacts
+logs/
+*.log
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Local credentials / deployment inputs
+hermes.pub
+.env
+
+# Archives / OS noise
+*.zip
+.DS_Store

@@ -1,0 +1,9 @@
+{
+  "$schema": "https://skills.sh/schemas/skills.sh.schema.json",
+  "groupings": [
+    {
+      "title": "Remote Access & Host Access",
+      "skills": ["hermes-ssh-least-privilege"]
+    }
+  ]
+}
