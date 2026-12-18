@@ -31,6 +31,9 @@ three are parameterized by `HOST`, `USERNAME`, `KEY`, `EXPECT_HOST`.
 
 - Windows 11 with the `OpenSSH.Server` optional capability available (needs
   Windows Update access to install if absent)
+- **no pending Windows Update / servicing reboot** — the capability install fails
+  while a reboot is pending; `10-deploy-monitor.ps1` checks the registry markers at
+  start and prompts before continuing (see Deploy order)
 - an elevated PowerShell session on the host
 - the Windows host's network name and the **Hermes client IP** (the source
   address the host will accept SSH from)
@@ -46,8 +49,15 @@ ssh-keygen -t ed25519 -N '' -C "hermes@<hermes-host>" -f ~/.ssh/hermes-<winhost>
 ## Deploy order (fail-closed)
 
 1. Preconditions: hostname matches `-ExpectedHostname`, Windows 11, public-key
-   shape.
-2. Install `OpenSSH.Server` capability if missing.
+   shape, and the pending-reboot check.
+2. Install `OpenSSH.Server` capability if missing — `Add-WindowsCapability` fails
+   while a Windows Update / servicing reboot is pending. The script preflights the
+   registry markers first (CBS `RebootPending` / `RebootInProgress` /
+   `PackagesPending`, `WindowsUpdate\Auto Update\RebootRequired`, Session Manager
+   `PendingFileRenameOperations`); if any is present it prints them, says a reboot is
+   needed, and prompts `Continue anyway? [y/N]` — default aborts. Pass
+   `-AllowPendingReboot` to skip the prompt for non-interactive runs;
+   `00-discover.ps1` reports the same markers read-only.
 3. Generate the ed25519 host key if absent, then pin owner/ACL (see below).
 4. Install `hermes-shell.ps1` + the managed key file under
    `C:\ProgramData\hermes` (SYSTEM/Administrators at this point; account ACE
@@ -334,6 +344,10 @@ Remove-Item -Recurse -Force C:\ProgramData\hermes
 
 - Reserve the host's address in DHCP; the firewall pins the **client** address
   while sshd/known_hosts pin the target address.
+- A pending Windows Update / servicing reboot makes the `OpenSSH.Server` capability
+  install fail (typically 0x800f0922 / "restart is pending"). Reboot first, then
+  re-run; the deploy script warns and prompts at start (`-AllowPendingReboot` skips
+  the prompt for non-interactive runs).
 - Stock OpenSSH installs an inbound 22 rule allowing any source — disable every
   inbound `*OpenSSH*` rule and keep only the scoped one.
 - Account password is random and discarded; key-only. Reset from an admin

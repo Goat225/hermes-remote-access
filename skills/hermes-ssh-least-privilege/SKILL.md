@@ -1,7 +1,7 @@
 ---
 name: hermes-ssh-least-privilege
 description: "Give Hermes least-privilege SSH access to any host."
-version: 2.1.0
+version: 2.2.0
 author: smoke007
 license: "MIT + Commons Clause"
 metadata:

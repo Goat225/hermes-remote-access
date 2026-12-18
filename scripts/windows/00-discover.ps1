@@ -9,6 +9,16 @@ $os = Get-CimInstance Win32_OperatingSystem
 "CSName  : $env:COMPUTERNAME"
 "Arch    : $($os.OSArchitecture)"
 ""
+"=== Pending reboot markers ==="
+$cbs = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing'
+foreach ($p in @("$cbs\RebootPending", "$cbs\RebootInProgress", "$cbs\PackagesPending",
+                 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired')) {
+    "  {0} : {1}" -f (Split-Path $p -Leaf), (Test-Path $p)
+}
+$sm = Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager' -ErrorAction SilentlyContinue
+$pfro = [bool]($sm -and ($sm.PendingFileRenameOperations -or $sm.PendingFileRenameOperations2))
+"  PendingFileRenameOperations : $pfro"
+""
 
 "=== OpenSSH Server capability ==="
 Get-WindowsCapability -Online -Name 'OpenSSH.Server*' |

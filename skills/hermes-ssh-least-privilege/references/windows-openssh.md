@@ -31,8 +31,20 @@ hardened sshd config validated then installed → OpenSSH data-dir ACLs →
 firewall scoped to client IP → start service → **standard account created last**
 → account read/execute grants. Never create the account before hardening.
 
+**Pending-reboot gate:** before the feature install, `10-deploy-monitor.ps1` checks
+the registry markers (CBS `RebootPending` / `RebootInProgress` / `PackagesPending`,
+WindowsUpdate `Auto Update\RebootRequired`, Session Manager
+`PendingFileRenameOperations`). A pending Windows Update / servicing reboot makes
+`Add-WindowsCapability` fail; when detected the script prints the markers and
+prompts `Continue anyway? [y/N]` (anything but `y` aborts) — reboot first. Pass
+`-AllowPendingReboot` for non-interactive runs. `00-discover.ps1` reports the
+markers read-only.
+
 ## Pitfalls
 
+- **`Add-WindowsCapability` fails while a Windows Update reboot is pending.**
+  Reboot the host and re-run `10-deploy-monitor.ps1`; the script preflights the
+  registry markers and prompts before starting (see Deploy order).
 - **Service dies with SCM 1067 / event 7034 and no OpenSSH log** → host-key
   permissions. The key must be owned by SYSTEM or Administrators with only
   those two access entries; an admin who generated the key gets an explicit

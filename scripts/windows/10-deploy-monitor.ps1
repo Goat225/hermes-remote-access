@@ -6,7 +6,9 @@ Idempotent and fail-closed. Order matters: sshd is hardened and firewalled
 BEFORE the confined account is created, so there is never a window where the
 account exists behind a permissive config.
 
-  1. Preconditions: Windows 11, expected hostname, well-formed pubkey.
+  1. Preconditions: Windows 11, expected hostname, well-formed pubkey, and a
+     pending-reboot check (OpenSSH install fails until a pending Windows Update
+     reboot is done; the script stops and asks before continuing).
   2. Install the OpenSSH Server optional feature (if absent).
   3. Generate the ed25519 host key (if absent) - before sshd ever starts.
   4. Install hermes-shell.ps1 + authorized_keys under C:\ProgramData\hermes
@@ -18,7 +20,9 @@ account exists behind a permissive config.
      add to Event Log Readers + Performance Monitor Users.
 
 Run elevated from the folder that contains hermes-shell.ps1:
-    powershell -ExecutionPolicy Bypass -File .\10-deploy-monitor.ps1
+    powershell -ExecutionPolicy Bypass -File .\10-deploy-monitor.ps1 -ExpectedHostname <name> -HermesClientIp <ip> -HermesPubKey '<key>'
+Pass -AllowPendingReboot to skip the pending-reboot prompt and continue anyway
+(default is fail-closed: anything but 'y' at the prompt aborts).
 
 Rollback: see docs/windows-openssh.md.
 #>
@@ -29,7 +33,8 @@ param(
     [Parameter(Mandatory=$true)]
     [string]$HermesClientIp,
     [Parameter(Mandatory=$true)]
-    [string]$HermesPubKey
+    [string]$HermesPubKey,
+    [switch]$AllowPendingReboot
 )
 
 $ErrorActionPreference = 'Stop'
@@ -64,6 +69,42 @@ Start-Transcript -Path (Join-Path $root "deploy-$stamp.log") -Append | Out-Null
 Say "host=$env:COMPUTERNAME  os=$($os.Caption)  build=$($os.BuildNumber)"
 Say "client IP allowed: $HermesClientIp"
 
+# ---------- 0b. Pending reboot preflight ----------
+# Add-WindowsCapability for OpenSSH.Server fails while a Windows Update /
+# servicing reboot is pending ("...restart is pending" / 0x800f0922). The
+# state lives in the registry; check it before doing anything and let the
+# operator choose: reboot first (recommended) or continue anyway.
+Step 'Pending reboot check'
+$pending = @()
+$cbs = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing'
+if (Test-Path "$cbs\RebootPending")    { $pending += 'CBS RebootPending' }
+if (Test-Path "$cbs\RebootInProgress") { $pending += 'CBS RebootInProgress' }
+if (Test-Path "$cbs\PackagesPending")  { $pending += 'CBS PackagesPending' }
+if (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired') {
+    $pending += 'WindowsUpdate RebootRequired'
+}
+$sm = Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager' -ErrorAction SilentlyContinue
+if ($sm -and ($sm.PendingFileRenameOperations -or $sm.PendingFileRenameOperations2)) {
+    $pending += 'Session Manager PendingFileRenameOperations'
+}
+if ($pending.Count -gt 0) {
+    Say ("PENDING REBOOT detected: " + ($pending -join '; '))
+    Say 'OpenSSH Server (Add-WindowsCapability) fails until this reboot is done.'
+    Say 'Recommended: reboot Windows, then re-run 10-deploy-monitor.ps1.'
+    if ($AllowPendingReboot) {
+        Say 'AllowPendingReboot specified - continuing despite pending reboot'
+    } else {
+        $answer = Read-Host '    Continue anyway? Type y to continue; anything else aborts [N]'
+        if ($answer) { $answer = $answer.Trim() }
+        if ($answer -notmatch '^(y|yes)$') {
+            Die 'aborted: pending reboot detected - reboot Windows first, then re-run 10-deploy-monitor.ps1'
+        }
+        Say 'operator chose to continue despite pending reboot'
+    }
+} else {
+    Say 'no pending reboot detected'
+}
+
 # ---------- 1. OpenSSH Server feature ----------
 Step 'OpenSSH Server feature'
 $cap = Get-WindowsCapability -Online -Name 'OpenSSH.Server*' | Select-Object -First 1
@@ -72,7 +113,7 @@ if ($cap.State -ne 'Installed') {
     Say "installing $($cap.Name) (needs Windows Update access) ..."
     try { Add-WindowsCapability -Online -Name $cap.Name | Out-Null }
     catch {
-        Die "Add-WindowsCapability failed: $($_.Exception.Message). Install 'OpenSSH Server' from Settings > System > Optional Features, then re-run."
+        Die "Add-WindowsCapability failed: $($_.Exception.Message). If Windows Update has a reboot pending, reboot and re-run; otherwise install 'OpenSSH Server' from Settings > System > Optional Features, then re-run."
     }
 }
 Say 'OpenSSH Server present'

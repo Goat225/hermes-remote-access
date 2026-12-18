@@ -3,6 +3,27 @@
 All notable changes to this project are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions use SemVer.
 
+## [1.1.0] — 2026-12-18
+
+### Added
+
+- **Windows pending-reboot preflight.** `Add-WindowsCapability` for
+  `OpenSSH.Server` fails while a Windows Update / servicing reboot is pending, so
+  `10-deploy-monitor.ps1` now checks the standard registry markers before step 1 —
+  CBS `RebootPending` / `RebootInProgress` / `PackagesPending`, WindowsUpdate
+  `Auto Update\RebootRequired`, Session Manager `PendingFileRenameOperations` —
+  prints what it found, explains a reboot is needed, and prompts
+  `Continue anyway? [y/N]` (anything but `y` aborts). `-AllowPendingReboot` skips
+  the prompt for non-interactive runs; the `Add-WindowsCapability` failure message
+  now points at pending reboots too.
+- `00-discover.ps1` reports the same pending-reboot markers read-only.
+
+### Docs
+
+- `docs/windows-openssh.md` and the skill reference `windows-openssh.md`: preconditions,
+  deploy-order note, operation notes and a pitfall entry for the pending-reboot case.
+- Skill `hermes-ssh-least-privilege` version 2.2.0.
+
 ## [1.0.4] — 2026-12-18
 
 New access path contributed by @Goat225, plus review fixes.
