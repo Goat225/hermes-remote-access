@@ -87,16 +87,24 @@ the token entry). Grant the role to both.
 ### PVE token
 
 - User/token: `hermes-ro@pve!hermes` with role **`PVEAuditor`** on `/`
-- Auth header: `PVEAPIToken=<user@realm!tokenid>=<secret>`
-- Token ACL is separate (`privsep=1`): create the user, add its token, then
-  grant `PVEAuditor` to the token.
+- Auth header: `Authorization: PVEAPIToken=<user@realm!tokenid>=<secret>`
+- **PVE effective rights are also the intersection of token and user ACLs**
+  (`privsep=1`): create the user, add its token, then grant `PVEAuditor` to
+  **both** the token and the user. A token-only ACL yields empty effective
+  permissions (`GET /access/permissions` returns `{}` and list endpoints such
+  as `/cluster/resources` / `/nodes/{node}/qemu` return empty sets), even
+  though `/api2/json/version` still answers 200.
 
 ```bash
 pveum user add hermes-ro@pve --comment "Hermes read-only" || true
 pveum user token add hermes-ro@pve hermes --privsep 1
 # Note: --users REJECTS token ids ("does not look like a valid user name") — use --tokens
 pveum acl modify / --tokens 'hermes-ro@pve!hermes' --roles PVEAuditor
+pveum acl modify / --users 'hermes-ro@pve' --roles PVEAuditor
 ```
+
+**PVE effective rights = token ACL ∩ user ACL.** A token-only ACL yields empty
+effective permissions — grant the role to both. Verified on PVE 9.2.20.
 
 PVE users/tokens live in pmxcfs and are **cluster-wide**: creating the token on
 one node serves all nodes — do not re-run `pveum user token add` per node

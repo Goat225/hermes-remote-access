@@ -27,13 +27,16 @@ Two layers, usable together:
 - PBS: identity `hermes-ro@pbs!hermes`, role `Audit` on `/`, header
   `PBSAPIToken <id>:<secret>`.
 - PVE: identity `hermes-ro@pve!hermes`, role `PVEAuditor` on `/`, header
-  `PVEAPIToken=<id>=<secret>`.
+  `Authorization: PVEAPIToken=<id>=<secret>`.
 - **PBS effective rights are the intersection of token and user grants** —
   grant the role to both the token and the user, then confirm with the
   permission query tool.
 - **PVE tokens are cluster-wide** — create once; the same secret works on every
-  node. The token's ACL is separate from the user's. Some command-line ACL
-  tools reject token identifiers in user fields; use the token option.
+  node. With `privsep=1` the token's effective permissions are also the
+  **intersection of token and user ACLs** — grant the role to both the token
+  and the user (a token-only ACL yields zero permissions; confirmed on PVE
+  9.2.20). Some command-line ACL tools reject token identifiers in user fields;
+  use the token option for the token ACL.
 - Store each secret as its own file with owner-only permissions on the Hermes
   host; never in the repository or chat.
 

@@ -3,6 +3,16 @@
 All notable changes to this project are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions use SemVer.
 
+## [Unreleased]
+
+### Fixed
+
+- Proxmox VE token docs: `privsep=1` effective permissions are the intersection
+  of user and token ACLs — `PVEAuditor` must be granted to both the user and
+  the token (a token-only ACL yields zero effective permissions). Updated the
+  `docs/proxmox.md` example, the API-reference and skill-reference header
+  syntax (`Authorization: PVEAPIToken=...`), and the skill reference.
+
 ## [1.1.0] — 2026-12-18
 
 ### Added

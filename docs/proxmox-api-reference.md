@@ -19,7 +19,7 @@ endpoint you plan to rely on.
 | `GET /datastores` | **401** with Audit — do not chase; use `/config/datastore` |
 | `/etc/proxmox-backup/*.cfg` files | root-only, not readable from the jail |
 
-### PVE (port 8006, header `PVEAPIToken=<user@realm!tokenid>=<secret>`)
+### PVE (port 8006, header `Authorization: PVEAPIToken=<user@realm!tokenid>=<secret>`)
 
 | Endpoint | Verdict |
 |---|---|
