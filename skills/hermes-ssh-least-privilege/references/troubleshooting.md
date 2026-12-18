@@ -72,6 +72,11 @@ Full symptom tables: repo `docs/troubleshooting.md`.
 - OpenWrt: any unsupported key option silently invalidates the whole key line;
   edit the dropbear key file directly; `/etc` survives sysupgrade but not a
   factory reset.
+- OpenWrt rpcd/ubus read-only account: `session.login` status 6 = login
+  section/credential/group; `log read` returns status 0 + empty unless
+  `"stream": false`; malformed ACL JSON loads nothing — validate with
+  `jsonfilter`; denials are JSON-RPC `-32002` or ubus status `6` inside a
+  successful result.
 
 ## Skill install
 

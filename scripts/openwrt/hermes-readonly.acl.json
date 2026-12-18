@@ -1,0 +1,34 @@
+{
+  "hermes-readonly": {
+    "description": "Read-only diagnostics for Hermes Agent. No write scope, no file.exec.",
+    "read": {
+      "ubus": {
+        "session": [ "access", "login" ],
+        "log": [ "read" ],
+        "system": [ "board", "info" ],
+        "service": [ "list" ],
+        "network.interface": [ "dump" ],
+        "network.device": [ "status" ],
+        "network.wireless": [ "status" ],
+        "hostapd.*": [ "get_clients" ],
+        "luci-rpc": [ "getDHCPLeases", "getHostHints", "getNetworkDevices", "getWirelessDevices", "getBoardJSON" ],
+        "uci": [ "get", "state", "changes" ],
+        "file": [ "read" ]
+      },
+      "uci": [ "dhcp", "firewall", "system", "network", "wireless" ],
+      "file": {
+        "/tmp/dhcp.leases": [ "read" ],
+        "/proc/net/arp": [ "read" ],
+        "/proc/net/nf_conntrack": [ "read" ],
+        "/proc/net/dev": [ "read" ],
+        "/proc/loadavg": [ "read" ],
+        "/proc/meminfo": [ "read" ],
+        "/etc/hosts": [ "read" ],
+        "/etc/config/dhcp": [ "read" ],
+        "/etc/config/firewall": [ "read" ],
+        "/etc/config/system": [ "read" ],
+        "/etc/config/wireless": [ "read" ]
+      }
+    }
+  }
+}

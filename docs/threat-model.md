@@ -14,6 +14,7 @@ Pick the lowest tier that does the job.
 | Windows **MONITOR** | diagnostics exposed by the wrapper allowlist | none (read-only commands) | none | standard account + PowerShell allowlist + firewall IP pin |
 | Windows **ACT** | MONITOR | one config dir (`C:\ProgramData\hermes-act\config`) | start/stop listed services | above + narrow service ACEs |
 | Windows **ADMIN** | full host | full host | full host | Administrators membership — **root-equivalent** |
+| OpenWrt / GL.iNet **rpcd read-only** | ACL-scoped JSON-RPC: system/network/wireless status, hostapd clients, DHCP leases, UCI state, literal files, log ring | none | none | rpcd login + read-only ACL group (no shell) |
 
 ## Things that are never granted
 
@@ -46,6 +47,9 @@ and restart list.
 - **Windows MONITOR/ACT has no sandbox.** The local account can read anything
   the filesystem ACLs allow. The boundary is the read-only command allowlist
   (and, for ACT, one config directory).
+- **OpenWrt rpcd is not a sandbox, and read-only is not secret-free.** The ACL
+  is the boundary; wireless config and wireless-status calls can reveal the
+  Wi-Fi PSK. Keep the `/ubus` endpoint LAN-only and grant no write group.
 - **`/workspace` is an uncapped host bind mount.** `/srv/hermes/data` is
   persistent; bind mounts cannot be size-capped by Docker. A runaway command can
   fill the host filesystem. Put `/srv/hermes` on its own filesystem or a sized

@@ -3,6 +3,18 @@
 All notable changes to this project are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions use SemVer.
 
+## [Unreleased]
+
+### Added
+
+- OpenWrt / GL.iNet read-only rpcd/ubus access: guide
+  (`docs/openwrt-rpcd-ubus-ro.md`), minimal read-only ACL template
+  (`scripts/openwrt/hermes-readonly.acl.json`), stdlib JSON-RPC client with a
+  non-mutating `selftest` (`scripts/openwrt/ubus-readonly-client.py`), and a
+  skill reference (`skills/hermes-ssh-least-privilege/references/openwrt-rpcd-ubus.md`).
+  Tested on GL.iNet BE9300 firmware 4.10.3 (OpenWrt 23.05-SNAPSHOT). Includes
+  a mock-server test for the client's denial gate (`tests/ubus_client_test.py`).
+
 ## [1.0.3] — 2026-12-15
 
 Follow-up to v1.0.2.

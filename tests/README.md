@@ -20,6 +20,15 @@ unshare -Urm bash tests/harness_nodocker.sh /tmp/hra-h2
 Both harnesses stub `getent` to report a `hermes` group as absent, so they pass
 on hosts that already have a group with that name.
 
+## OpenWrt ubus client mock test
+
+No router needed — starts a local mock `/ubus` server and runs the client's
+`selftest` against it (including the permissive-ACL regression case):
+
+```bash
+python3 tests/ubus_client_test.py
+```
+
 ## Windows acceptance sweeps (run from the Hermes host)
 
 After deploying a Windows host (`docs/windows-openssh.md`):

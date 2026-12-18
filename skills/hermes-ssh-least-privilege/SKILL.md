@@ -6,7 +6,7 @@ author: smoke007
 license: "MIT + Commons Clause"
 metadata:
   hermes:
-    tags: [ssh, security, least-privilege, docker, sandbox, remote, windows, proxmox]
+    tags: [ssh, security, least-privilege, docker, sandbox, remote, windows, proxmox, openwrt]
     homepage: https://github.com/smoke007/hermes-remote-access
     related_skills: [hermes-agent]
 ---
@@ -20,6 +20,8 @@ allowlists, no-Docker rbash, Windows tiers, Proxmox, and OpenWrt.
 
 - Giving Hermes SSH access to a Linux host (with or without Docker), a Windows 11
   host, a Proxmox VE / PBS host, or an OpenWrt appliance.
+- Read-only access to an OpenWrt / GL.iNet appliance without a root SSH key —
+  use the rpcd/ubus account (see the OpenWrt guide/reference).
 - Choosing the lowest tier that does the job: MONITOR, ACT, or ADMIN.
 - Deploying, verifying, or rolling back the `hermes-remote-access` stack.
 
@@ -38,6 +40,7 @@ Read the guide for your target before running anything:
 - Windows — `~/hermes-remote-access/docs/windows-openssh.md`
 - Proxmox — `~/hermes-remote-access/docs/proxmox.md`
 - OpenWrt — `~/hermes-remote-access/docs/openwrt-dropbear.md`
+- OpenWrt read-only (rpcd/ubus) — `~/hermes-remote-access/docs/openwrt-rpcd-ubus-ro.md`
 
 ## Tiers at a glance
 
@@ -50,6 +53,7 @@ Read the guide for your target before running anything:
 | Windows | ACT | + named service start/stop and one config dir |
 | Windows | ADMIN | full administrator — root-equivalent, test/provisioning only |
 | Proxmox | SSH jail + API | no-Docker jail on PVE/PBS + read-only API tokens |
+| OpenWrt / GL.iNet | rpcd/ubus read-only | read-only JSON-RPC account: no SSH, no shell, no write group |
 
 Always use the lowest tier that does the job. ACT means the agent can rewrite
 that app's config and restart it; ADMIN means it owns the host.
@@ -71,6 +75,9 @@ that app's config and restart it; ADMIN means it owns the host.
   Never let a default key file in the current directory decide the identity.
 - Verify from both sides before calling deployment done (on-host verify script
   plus a read-only SSH probe and a negative control).
+- OpenWrt rpcd accounts: omit `list write` entirely; the read-only ACL group is
+  the boundary. Read-only is not secret-free — wireless config/status calls can
+  reveal the Wi-Fi PSK.
 
 ## Procedure
 
@@ -80,7 +87,9 @@ that app's config and restart it; ADMIN means it owns the host.
 3. Stage the repo on the target and run the platform setup script as root from
    an interactive session, passing the public key explicitly. For Windows, use
    the elevated PowerShell deployment with its required parameters
-   (`-ExpectedHostname`, `-HermesClientIp`, `-HermesPubKey`).
+   (`-ExpectedHostname`, `-HermesClientIp`, `-HermesPubKey`). For the OpenWrt
+   rpcd account, hand the owner the root paste block from the guide — there is
+   no installer script.
 4. Run the on-host verify script and require exit 0.
 5. From the Hermes host: pin the host key fingerprint, add an SSH alias, run a
    read-only probe, then a negative control that must fail closed.
@@ -92,6 +101,7 @@ that app's config and restart it; ADMIN means it owns the host.
 - `references/linux-nodocker.md` — rbash variant for hosts without Docker.
 - `references/windows-openssh.md` — Windows MONITOR/ACT/ADMIN over OpenSSH.
 - `references/proxmox.md` — PVE/PBS jail + read-only API tokens.
+- `references/openwrt-rpcd-ubus.md` — OpenWrt/GL.iNet read-only rpcd/ubus account.
 - `references/troubleshooting.md` — cross-platform symptom table.
 
 Full detail lives in the repo's `docs/` directory; this skill is the quick

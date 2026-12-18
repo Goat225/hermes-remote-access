@@ -4,6 +4,10 @@ Use when giving Hermes SSH access to OpenWrt/busybox appliances (GL.iNet-style
 routers, flashed APs, etc.). The Docker/rbash stack does not apply: these units
 have no `useradd`, `sudo`, Docker, or rbash, and often ~512 MB RAM.
 
+> **Read-only alternative:** if the agent only needs leases, Wi-Fi clients,
+> config and logs, use the read-only rpcd/ubus account instead — no SSH and no
+> root key. See [`openwrt-rpcd-ubus-ro.md`](openwrt-rpcd-ubus-ro.md).
+
 ## Key model
 
 - One dedicated ed25519 key **per appliance**, installed in that unit's dropbear

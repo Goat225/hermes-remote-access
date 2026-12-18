@@ -21,7 +21,8 @@ without handing over a shell with sudo or a root key.
 | Linux (no Docker) | MONITOR + DIAG (rbash) | [`docs/linux-nodocker-rbash.md`](docs/linux-nodocker-rbash.md) | `scripts/linux/hermes_access_setup_nodocker.sh` |
 | Windows 11 | MONITOR / ACT / ADMIN | [`docs/windows-openssh.md`](docs/windows-openssh.md) | `scripts/windows/*.ps1` |
 | Proxmox VE / PBS | SSH jail + read-only API tokens | [`docs/proxmox.md`](docs/proxmox.md) | no-Docker scripts + API notes |
-| OpenWrt (dropbear) | key-only (no sandbox) | [`docs/openwrt-dropbear.md`](docs/openwrt-dropbear.md) | manual key install |
+| OpenWrt (dropbear SSH) | key-only (no sandbox) | [`docs/openwrt-dropbear.md`](docs/openwrt-dropbear.md) | manual key install |
+| OpenWrt / GL.iNet (rpcd) | read-only API account (no shell) | [`docs/openwrt-rpcd-ubus-ro.md`](docs/openwrt-rpcd-ubus-ro.md) | `scripts/openwrt/` — ACL template + client |
 
 Also included:
 
@@ -40,7 +41,9 @@ Also included:
 - **Linux no-Docker build**: Debian/Ubuntu or similar with `bash`, `sshd`; root once; no Docker required.
 - **Windows**: Windows 11, OpenSSH Server optional capability (needs Windows Update access if absent), elevated PowerShell.
 - **Proxmox**: PVE/PBS host with SSH; root for token creation (`pveum`, `proxmox-backup-manager`).
-- **OpenWrt**: dropbear-based unit; root SSH access for key install.
+- **OpenWrt**: dropbear-based unit; root SSH access for key install. Or, for
+  read-only access without SSH, an rpcd/uhttpd with `uhttpd-mod-ubus` +
+  `rpcd-mod-file` (owner runs the setup block once).
 - **Hermes side**: `ssh` client; optional `python3` for helper/test scripts.
 
 No specific Hermes version is required by the scripts themselves; the skill
@@ -111,8 +114,8 @@ the result. Pick the lowest tier that does the job:
 
 **Platform availability:** Windows 11 supports MONITOR, ACT and ADMIN. Linux
 (Docker) supports MONITOR and ACT. Linux without Docker and Proxmox are
-MONITOR-only read-only jails (plus fixed diagnostics); OpenWrt is key-only, with
-no sandbox.
+MONITOR-only read-only jails (plus fixed diagnostics); OpenWrt has key-only SSH
+with no sandbox, plus a read-only rpcd/ubus API account (no shell).
 
 For most hosts, start with **MONITOR**. Move up to **ACT** only when you can name
 the exact service or config directory; save **ADMIN** for disposable test
@@ -131,7 +134,8 @@ capability matrix.
   ADMIN; `30-rollback-admin.ps1` removes Administrators membership and restores
   the confined tier.
 - **Linux no-Docker / Proxmox:** MONITOR-only — no ACT or ADMIN tier to switch to.
-- **OpenWrt:** key-only, no tier switch.
+- **OpenWrt:** dropbear is key-only, no tier switch; the rpcd/ubus account is
+  read-only by construction (no write group).
 
 ### Rollback / uninstall
 
@@ -150,7 +154,9 @@ access ends even if the service container is broken.
   user delete-token hermes-ro@pbs hermes`) and delete the secret files on the
   Hermes host.
 - **OpenWrt:** remove the key line from `/etc/dropbear/authorized_keys` and delete
-  the private key from the Hermes host.
+  the private key from the Hermes host. For the rpcd account: delete its `rpcd`
+  login section, remove `/usr/share/rpcd/acl.d/hermes-readonly.json`, restart
+  rpcd, and remove the `ROUTER_UBUS_*` vars from `.env` (see the guide).
 
 Full commands and what each step leaves behind: [`docs/operations.md`](docs/operations.md)
 §8 and the platform guides.

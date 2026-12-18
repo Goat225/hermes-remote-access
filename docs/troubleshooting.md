@@ -161,6 +161,21 @@ string mismatches, wrong identity, or host-side quirks.
   `/etc/dropbear/authorized_keys` directly (backup first).
 - **`/etc` survives sysupgrade**; a factory reset does not.
 
+### OpenWrt rpcd / ubus read-only account
+
+- **`session.login` status 6** — login section, credential, or read group is
+  wrong/missing (not a path-scope denial).
+- **`log read` returns status 0 and an empty payload** unless `"stream": false`
+  is passed (the `/ubus` JSON bridge cannot stream).
+- **Malformed ACL JSON loads nothing while login still succeeds** — validate
+  with `jsonfilter` before `rpcd restart`.
+- **Denials come in two shapes** — JSON-RPC `-32002` (object/method) or ubus
+  status `6` inside a successful result (path/config).
+- **ACL paths are literal and method-gated** — `["read"]` on a path does not
+  grant `file stat`.
+- **Dead ACL entries are silent** — verify method names with `ubus -v list`;
+  `hostapd.* get_config` returns status 3 on GL.iNet 4.10.3.
+
 ## Skill install notes
 
 The Hermes skill in this repo is the operator playbook; the actual scripts live
