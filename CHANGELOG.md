@@ -3,17 +3,47 @@
 All notable changes to this project are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions use SemVer.
 
-## [Unreleased]
+## [1.0.4] — 2026-12-18
+
+New access path contributed by @Goat225, plus review fixes.
 
 ### Added
 
-- OpenWrt / GL.iNet read-only rpcd/ubus access: guide
-  (`docs/openwrt-rpcd-ubus-ro.md`), minimal read-only ACL template
-  (`scripts/openwrt/hermes-readonly.acl.json`), stdlib JSON-RPC client with a
-  non-mutating `selftest` (`scripts/openwrt/ubus-readonly-client.py`), and a
-  skill reference (`skills/hermes-ssh-least-privilege/references/openwrt-rpcd-ubus.md`).
-  Tested on GL.iNet BE9300 firmware 4.10.3 (OpenWrt 23.05-SNAPSHOT). Includes
-  a mock-server test for the client's denial gate (`tests/ubus_client_test.py`).
+- **OpenWrt / GL.iNet read-only rpcd/ubus access** — a no-shell, read-only API
+  account on the appliance's own `rpcd` layer, complementing the dropbear key:
+  - guide `docs/openwrt-rpcd-ubus-ro.md` (ACL + login setup, jsonfilter
+    validation, sysupgrade persistence, rollback)
+  - minimal read-only ACL template `scripts/openwrt/hermes-readonly.acl.json`
+    (no write group, no `file.exec`)
+  - stdlib JSON-RPC client `scripts/openwrt/ubus-readonly-client.py` with a
+    non-mutating `selftest` acceptance gate
+  - skill reference `references/openwrt-rpcd-ubus.md`
+- Field notes from GL-BE9300 firmware 4.10.3: `log.read` needs
+  `"stream": false`; denials arrive as JSON-RPC `-32002` *or* ubus status `6`;
+  literal ACL paths; silent dead ACL entries; `load` is ×65536 fixed-point;
+  mixed bytes/KB units; `iwinfo` unreliable on this build.
+- Mock-server test for the client (`tests/ubus_client_test.py`): explicit
+  denials (status 6 / −32002) pass, a permissive ACL (status 3/4) fails, an
+  empty log ring fails.
+
+### Fixed
+
+- Client usage/env errors now exit `2` as documented (previously exited `1`,
+  indistinguishable from a failed check); `logs`/`call` bad arguments produce a
+  clean error instead of a raw traceback.
+- `selftest` also fails on an empty log ring (`{"log": []}` is a non-empty
+  payload but not a real read).
+
+### Docs
+
+- Corrected the package-manager note: `opkg` through 24.10, `apk` from
+  snapshot/25.12+ (was "24.10+").
+- Documented that the `/ubus` password crosses the LAN in cleartext over plain
+  HTTP — prefer the HTTPS LuCI port (GL.iNet 4.x `:8443`).
+
+### Tests
+
+- Mock test 3/3; harness totals unchanged: Docker 130/0, no-Docker 38/0.
 
 ## [1.0.3] — 2026-12-15
 
