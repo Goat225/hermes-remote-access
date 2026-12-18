@@ -38,17 +38,20 @@ class Handler(http.server.BaseHTTPRequestHandler):
         elif obj == "system" and meth in ("board", "info"):
             resp = {"jsonrpc": "2.0", "id": 1, "result": [0, {"ok": True}]}
         elif obj == "log" and meth == "read":
-            resp = {"jsonrpc": "2.0", "id": 1, "result": [0, {"log": [{"msg": "mock"}]}]}
+            if self.mode == "emptylog":
+                resp = {"jsonrpc": "2.0", "id": 1, "result": [0, {"log": []}]}
+            else:
+                resp = {"jsonrpc": "2.0", "id": 1, "result": [0, {"log": [{"msg": "mock"}]}]}
         elif obj == "uci" and meth == "set":
-            if self.mode == "strict":
-                resp = {"jsonrpc": "2.0", "id": 1, "error": {"code": -32002, "message": "Access denied"}}
-            else:
+            if self.mode == "permissive":
                 resp = {"jsonrpc": "2.0", "id": 1, "result": [4]}  # NOT_FOUND
-        elif obj == "file" and meth == "exec":
-            if self.mode == "strict":
-                resp = {"jsonrpc": "2.0", "id": 1, "result": [6]}  # PERMISSION_DENIED
             else:
+                resp = {"jsonrpc": "2.0", "id": 1, "error": {"code": -32002, "message": "Access denied"}}
+        elif obj == "file" and meth == "exec":
+            if self.mode == "permissive":
                 resp = {"jsonrpc": "2.0", "id": 1, "result": [3]}  # METHOD_NOT_FOUND
+            else:
+                resp = {"jsonrpc": "2.0", "id": 1, "result": [6]}  # PERMISSION_DENIED
         else:
             resp = {"jsonrpc": "2.0", "id": 1, "error": {"code": -32601, "message": "unexpected call"}}
 
@@ -100,6 +103,14 @@ class DenialGateTest(unittest.TestCase):
         self.assertIn("FAIL  uci.set denied", r.stdout)
         self.assertIn("FAIL  file.exec denied", r.stdout)
         self.assertIn("RESULT: 2 check(s) failed", r.stdout)
+
+    def test_empty_log_ring_fails(self):
+        # {"log": []} is a non-empty dict payload but not a real read
+        with MockServer("emptylog") as srv:
+            r = run_selftest(srv.url)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("FAIL  log.read", r.stdout)
+        self.assertIn("RESULT: 1 check(s) failed", r.stdout)
 
 
 if __name__ == "__main__":

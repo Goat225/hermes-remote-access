@@ -29,9 +29,14 @@ USER = os.environ.get("ROUTER_UBUS_USER", "hermes")
 PW = os.environ.get("ROUTER_UBUS_PASSWORD")
 ZERO = "0" * 32
 
+def die(msg, code=2):
+    print(msg, file=sys.stderr)
+    sys.exit(code)
+
+
 if not URL:
-    sys.exit("ROUTER_UBUS_URL is not set (e.g. http://192.168.1.1/ubus "
-             "or http://<gateway>:8080/ubus on GL.iNet 4.x)")
+    die("ROUTER_UBUS_URL is not set (e.g. http://192.168.1.1/ubus "
+        "or http://<gateway>:8080/ubus on GL.iNet 4.x)")
 
 # ubus status codes (ubusmsg.h order)
 STATUS = {
@@ -49,13 +54,13 @@ def post(payload, timeout=15):
 
 def login():
     if not PW:
-        sys.exit("ROUTER_UBUS_PASSWORD is not set")
+        die("ROUTER_UBUS_PASSWORD is not set")
     r = post({"jsonrpc": "2.0", "id": 1, "method": "call",
               "params": [ZERO, "session", "login", {"username": USER, "password": PW}]})
     res = r.get("result")
     if not (isinstance(res, list) and len(res) == 2 and isinstance(res[1], dict)
             and "ubus_rpc_session" in res[1]):
-        sys.exit("login failed: " + json.dumps(r))
+        die("login failed: " + json.dumps(r))
     return res[1]["ubus_rpc_session"]
 
 
@@ -130,7 +135,10 @@ def main():
         print(json.dumps(r.get("result", r), indent=2))
         return 0
     if cmd == "logs":
-        n = int(sys.argv[2]) if len(sys.argv) > 2 else 200
+        try:
+            n = int(sys.argv[2]) if len(sys.argv) > 2 else 200
+        except ValueError:
+            die("logs: N must be an integer (lines of the log ring)")
         r = call("log", "read", {"lines": n})
         res = r.get("result", [])
         if len(res) > 1 and isinstance(res[1], dict):
@@ -144,7 +152,10 @@ def main():
         if len(sys.argv) < 4:
             print(__doc__)
             return 2
-        args = json.loads(sys.argv[4]) if len(sys.argv) > 4 else {}
+        try:
+            args = json.loads(sys.argv[4]) if len(sys.argv) > 4 else {}
+        except json.JSONDecodeError as exc:
+            die(f"call: invalid JSON args: {exc}")
         print(json.dumps(call(sys.argv[2], sys.argv[3], args), indent=2))
         return 0
     if cmd == "selftest":
@@ -152,9 +163,17 @@ def main():
         print(f"login: OK as {USER}")
         failed = 0
         for obj, meth, args in REQUIRED:
-            ok, detail = outcome(call(obj, meth, args, sid))
+            r = call(obj, meth, args, sid)
+            ok, detail = outcome(r)
             if ok and "EMPTY" in detail:
                 ok, detail = False, detail + " -> a read that returns nothing is a FAILED read"
+            elif ok and obj == "log" and meth == "read":
+                # {"log": []} is a non-empty dict payload but not a real read:
+                # a fresh/just-cleared ring must fail the same way.
+                res = r.get("result") or []
+                payload = res[1] if len(res) > 1 else {}
+                if not (isinstance(payload, dict) and payload.get("log")):
+                    ok, detail = False, "empty log ring -> a read that returns nothing is a FAILED read"
             print(f"  {'PASS' if ok else 'FAIL'}  {obj}.{meth}: {detail}")
             failed += 0 if ok else 1
         for obj, meth, args in EXPECT_DENIED:

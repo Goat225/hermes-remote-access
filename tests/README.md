@@ -23,7 +23,7 @@ on hosts that already have a group with that name.
 ## OpenWrt ubus client mock test
 
 No router needed — starts a local mock `/ubus` server and runs the client's
-`selftest` against it (including the permissive-ACL regression case):
+`selftest` against it (including the permissive-ACL and empty-log-ring regression cases):
 
 ```bash
 python3 tests/ubus_client_test.py
