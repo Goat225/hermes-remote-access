@@ -35,7 +35,7 @@ No SSH, no shell, no `file.exec`, no `uci.set`, no `list write` group.
 On the appliance you need `rpcd`, `uhttpd` with `uhttpd-mod-ubus`,
 `rpcd-mod-file`, and the standard `luci-rpc` / `hostapd.*` ubus objects.
 Install missing packages first if necessary (`opkg` on OpenWrt 23.05,
-`apk` on 24.10+), e.g. `uhttpd-mod-ubus`, `rpcd-mod-file`, `jsonfilter`.
+`apk` on snapshot / 25.12+), e.g. `uhttpd-mod-ubus`, `rpcd-mod-file`, `jsonfilter`.
 
 Discovery (no credentials needed):
 
@@ -179,7 +179,7 @@ Exit 0 = all checks passed:
 
 - `login: OK as hermes`
 - 3 PASS reads: `system.board`, `system.info`, `log.read` with a **non-empty**
-  payload (an empty payload is a failed read)
+  payload (an empty payload or an empty log ring is a failed read)
 - 2 PASS denials: `uci.set` against a nonexistent config and `file.exec "true"`
   (both probes are harmless if the ACL is wrong: the ACL check runs before the
   config lookup, and `true` changes nothing). A denial PASS requires ubus status
@@ -203,7 +203,9 @@ Grant those only if you need them (the template includes them because config
 audits are a primary use case). Say this out loud when proposing the account
 instead of letting "read-only" imply "harmless". The role also adds a password
 credential on the LAN-side LuCI `/ubus` endpoint — keep it LAN-only and grant
-no write group.
+no write group. Note the password crosses that LAN in cleartext over plain
+HTTP — prefer the HTTPS LuCI port where the firmware serves one (GL.iNet 4.x:
+`:8443`).
 
 ## Field notes (verified on GL-BE9300 4.10.3 / OpenWrt 23.05)
 

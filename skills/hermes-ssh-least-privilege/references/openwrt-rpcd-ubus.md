@@ -14,7 +14,8 @@ stays root-equivalent; this role has no shell and no write scope.
 - `rpcd` login section (username + password hash) bound to a read-only ACL
   group in `/usr/share/rpcd/acl.d/<group>.json`; no `list write` group.
 - JSON-RPC over the LAN-side `/ubus` endpoint served by the LuCI uhttpd —
-  stock OpenWrt `:80`/`:443`, GL.iNet 4.x LuCI on `:8080`/`:8443`.
+  stock OpenWrt `:80`/`:443`, GL.iNet 4.x LuCI on `:8080`/`:8443`. The password
+  crosses plain HTTP in cleartext — prefer `:8443` where offered.
 - Not a sandbox: read-only is not secret-free. `/etc/config/wireless`,
   `network.wireless status` and `luci-rpc getWirelessDevices` can reveal the
   Wi-Fi PSK.
@@ -41,7 +42,7 @@ python3 scripts/openwrt/ubus-readonly-client.py selftest
 ```
 
 Exit 0 = login OK; PASS `system.board`, `system.info`, `log.read` (non-empty
-payload); PASS denials `uci.set` (nonexistent config) + `file.exec "true"`
+payload / non-empty log ring); PASS denials `uci.set` (nonexistent config) + `file.exec "true"`
 (only ubus status `6` or JSON-RPC `-32002` counts as a denial; `NOT_FOUND` /
 `METHOD_NOT_FOUND` fails).
 
